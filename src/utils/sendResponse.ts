@@ -5,7 +5,7 @@ type TResponse<T> = {
     success: boolean;
     message: string;
     data?: T;
-    error?: unknown;
+    error?: any;
 };
 
 const sendResponse = <T>(res: Response, response: TResponse<T>) => {
