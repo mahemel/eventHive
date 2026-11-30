@@ -11,7 +11,7 @@ const auth = (...roles: TRole[]) => {
             const token = req.headers.authorization;
             if (!token) {
                 sendResponse(res, {
-                    statusCode: 401,
+                    statusCode: 403,
                     success: false,
                     message: "Unauthorized Access!",
                 });

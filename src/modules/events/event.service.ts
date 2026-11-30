@@ -23,7 +23,7 @@ const createEventIntoDB = async (payload: IEvent, organizer_id: number) => {
         ],
     );
 
-    return result.rows[0];
+    return result;
 };
 
 export const eventService = {

@@ -10,9 +10,15 @@ const createEvent = async (req: Request, res: Response) => {
             req.body,
             organizerId,
         );
-        console.log(result);
+
+        return sendResponse(res, {
+            statusCode: 201,
+            success: true,
+            message: "Event Created Successfully!",
+            data: result.rows[0],
+        });
     } catch (error: any) {
-        sendResponse(res, {
+        return sendResponse(res, {
             statusCode: 500,
             success: false,
             message: error.message,
