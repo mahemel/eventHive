@@ -1,52 +1,78 @@
 import type { NextFunction, Request, Response } from "express";
+import jwt, { type JwtPayload } from "jsonwebtoken";
 import type { TRole } from "../types";
 import sendResponse from "../utils/sendResponse";
 import config from "../config";
-import jwt, { type JwtPayload } from "jsonwebtoken";
 import { pool } from "../db";
 
 const auth = (...roles: TRole[]) => {
     return async (req: Request, res: Response, next: NextFunction) => {
+        const token = req.headers.authorization;
+        if (!token) {
+            return sendResponse(res, {
+                statusCode: 401,
+                success: false,
+                message: "Authentication required!",
+            });
+        }
+
+        let decoded: JwtPayload;
         try {
-            const token = req.headers.authorization;
-            if (!token) {
-                sendResponse(res, {
-                    statusCode: 403,
+            const verified = jwt.verify(token, config.jwt_secret_key);
+
+            if (
+                typeof verified === "string" ||
+                typeof verified.id !== "number" ||
+                verified.id <= 0
+            ) {
+                return sendResponse(res, {
+                    statusCode: 401,
                     success: false,
-                    message: "Unauthorized Access!",
+                    message: "Invalid token!",
                 });
             }
 
-            const decode = jwt.verify(
-                token as string,
-                config.jwt_secret_key,
-            ) as JwtPayload;
-
-            const user = await pool.query(
-                `SELECT * FROM users WHERE email=$1`,
-                [decode.email],
-            );
+            decoded = verified;
+        } catch {
+            return sendResponse(res, {
+                statusCode: 401,
+                success: false,
+                message: "Invalid or expired token!",
+            });
+        }
+        try {
+            const user = await pool.query(`SELECT * FROM users WHERE id=$1`, [
+                decoded.id,
+            ]);
 
             if (user.rowCount === 0) {
-                return res.status(404).json({
+                return sendResponse(res, {
+                    statusCode: 401,
                     success: false,
-                    message: "User not found!",
+                    message: "Invalid authentication!",
                 });
             }
-
-            //roles = ["admin", "superAdmin", "user"]
 
             if (roles.length && !roles.includes(user.rows[0].role)) {
-                return res.status(401).json({
+                return sendResponse(res, {
+                    statusCode: 403,
                     success: false,
-                    message: "Unauthorized Access!",
+                    message: "You are not authorized to perform this action!",
                 });
             }
 
-            req.user = decode;
-            // console.log(req.user);
+            req.user = {
+                id: user.rows[0].id,
+                role: user.rows[0].role,
+            };
             next();
-        } catch (error) {}
+        } catch (error) {
+            return sendResponse(res, {
+                statusCode: 500,
+                success: false,
+                message: "Internal server error!",
+            });
+        }
     };
 };
 
