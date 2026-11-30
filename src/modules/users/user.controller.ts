@@ -1,7 +1,6 @@
 import type { Request, Response } from "express";
 import sendResponse from "../../utils/sendResponse";
 import { userService } from "./user.service";
-import { pool } from "../../db";
 import config from "../../config";
 
 export const USER_ROLE = ["attendee", "organizer"] as const;

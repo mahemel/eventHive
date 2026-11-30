@@ -6,6 +6,7 @@ import express, {
 import sendResponse from "./utils/sendResponse";
 import { userRouter } from "./modules/users/user.route";
 import cookieParser from "cookie-parser";
+import { eventRouter } from "./modules/events/event.router";
 
 const app: Application = express();
 
@@ -21,5 +22,6 @@ app.get("/", (req: Request, res: Response) => {
 });
 
 app.use("/api/v1/auth", userRouter);
+app.use("/api/v1/events", eventRouter);
 
 export default app;
