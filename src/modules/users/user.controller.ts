@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import sendResponse from "../../utils/sendResponse";
-import { authService } from "./user.service";
+import { userService } from "./user.service";
+import { pool } from "../../db";
+import config from "../../config";
 
 export const USER_ROLE = ["attendee", "organizer"] as const;
 const registerUser = async (req: Request, res: Response) => {
@@ -14,7 +16,7 @@ const registerUser = async (req: Request, res: Response) => {
         });
     }
     try {
-        const result = await authService.registerUserIntoDB(req.body);
+        const result = await userService.registerUserIntoDB(req.body);
 
         delete result.rows[0].password;
 
@@ -42,6 +44,43 @@ const registerUser = async (req: Request, res: Response) => {
     }
 };
 
+const userLogin = async (req: Request, res: Response) => {
+    try {
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return sendResponse(res, {
+                statusCode: 400,
+                success: false,
+                message: "Email and password are required.",
+            });
+        }
+        const result = await userService.loginUserIntoApp({ email, password });
+
+        res.cookie("token", result.token, {
+            secure: config.node_env === "production",
+            httpOnly: true,
+            sameSite: "lax",
+            path: "/",
+            domain: "localhost",
+        });
+
+        return sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Login successful",
+            data: result,
+        });
+    } catch (error: any) {
+        return sendResponse(res, {
+            statusCode: 401,
+            success: false,
+            message: error.message,
+        });
+    }
+};
+
 export const authController = {
     registerUser,
+    userLogin,
 };

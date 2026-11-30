@@ -1,7 +1,9 @@
+import jwt from "jsonwebtoken";
 import { pool } from "../../db";
 
 import type { IUser } from "./user.interface";
 import bcrypt from "bcrypt";
+import config from "../../config";
 
 const registerUserIntoDB = async (payload: IUser) => {
     const { name, email, password, role } = payload;
@@ -19,6 +21,43 @@ const registerUserIntoDB = async (payload: IUser) => {
     return result;
 };
 
-export const authService = {
+const loginUserIntoApp = async (payload: {
+    email: string;
+    password: string;
+}) => {
+    const { email, password } = payload;
+
+    const result = await pool.query(
+        `SELECT id, name, email, password, role FROM users WHERE email=$1`,
+        [email.trim().toLowerCase()],
+    );
+
+    if (result.rowCount === 0) {
+        throw new Error("Invalid email or password.");
+    }
+
+    const userData = result.rows[0];
+
+    const matchPassword = await bcrypt.compare(password, userData.password);
+    if (!matchPassword) {
+        throw new Error("Invalid email or password.");
+    }
+
+    const user = {
+        id: userData.id,
+        name: userData.name,
+        email: userData.email,
+        role: userData.role,
+    };
+
+    const token = jwt.sign(user, config.jwt_secret_key, {
+        expiresIn: "1d",
+    });
+
+    return { token, user };
+};
+
+export const userService = {
     registerUserIntoDB,
+    loginUserIntoApp,
 };
