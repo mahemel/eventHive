@@ -57,7 +57,19 @@ const loginUserIntoApp = async (payload: {
     return { token, user };
 };
 
+const getSingleUser = async (id: number) => {
+    const userInfo = await pool.query(
+        `
+        SELECT id,name,email FROM users WHERE id=$1
+        `,
+        [id],
+    );
+
+    return userInfo;
+};
+
 export const userService = {
     registerUserIntoDB,
     loginUserIntoApp,
+    getSingleUser,
 };

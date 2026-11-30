@@ -54,7 +54,45 @@ const getAllEvents = async (req: Request, res: Response) => {
     }
 };
 
+const getSingleEvent = async (req: Request, res: Response) => {
+    try {
+        const { id } = req.params;
+
+        const eid = Number(id);
+
+        if (!Number.isInteger(eid) || eid <= 0) {
+            return sendResponse(res, {
+                statusCode: 400,
+                success: false,
+                message: "Invalid event ID!",
+            });
+        }
+        const result = await eventService.getSingleEventFromBD(eid);
+
+        if (!result) {
+            return sendResponse(res, {
+                statusCode: 404,
+                success: false,
+                message: "Event not found!",
+            });
+        }
+
+        return sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Event retrieved successfully",
+            data: result,
+        });
+    } catch (error: any) {
+        return sendResponse(res, {
+            statusCode: 500,
+            success: false,
+            message: error.message,
+        });
+    }
+};
 export const eventController = {
     createEvent,
     getAllEvents,
+    getSingleEvent,
 };
