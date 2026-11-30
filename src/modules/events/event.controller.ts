@@ -27,6 +27,34 @@ const createEvent = async (req: Request, res: Response) => {
     }
 };
 
+const getAllEvents = async (req: Request, res: Response) => {
+    try {
+        const result = await eventService.getAllEventsFromDB();
+        if (result.rowCount === 0) {
+            return sendResponse(res, {
+                statusCode: 404,
+                success: false,
+                message: "No events found",
+            });
+        }
+
+        return sendResponse(res, {
+            statusCode: 200,
+            success: true,
+            message: "Events retrieved successfully",
+            data: result.rows,
+        });
+    } catch (error: any) {
+        return sendResponse(res, {
+            statusCode: 500,
+            success: false,
+            message: error.message,
+            error: error,
+        });
+    }
+};
+
 export const eventController = {
     createEvent,
+    getAllEvents,
 };

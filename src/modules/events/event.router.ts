@@ -10,5 +10,6 @@ const USER_ROLE = {
 } as const;
 
 router.post("/", auth(USER_ROLE.organizer), eventController.createEvent);
+router.get("/", eventController.getAllEvents);
 
 export const eventRouter = router;
