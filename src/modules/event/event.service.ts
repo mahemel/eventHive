@@ -90,18 +90,49 @@ const getSingleEventFromBD = async (eid: number) => {
     return eventData;
 };
 
-const updateEventInDB = async (payload: IEvent, id: number) => {
+const updateEventInDB = async (payload: IEvent, id: number, userId: number) => {
     const { title, description, category, date, location, total_seats, price } =
         payload;
+
+    const targetEvent = await pool.query(
+        `
+        SELECT * FROM events WHERE id=$1
+        `,
+        [id],
+    );
+
+    if (targetEvent.rowCount === 0) {
+        throw new Error("Event not found");
+    }
+
+    if (userId !== targetEvent.rows[0].organizer_id) {
+        throw new Error("You are not authorized to update this event");
+    }
+    const bookedEvents = await pool.query(
+        `
+        SELECT * FROM bookings WHERE event_id=$1 AND status='confirmed'
+        `,
+        [id],
+    );
+    let totalBookedSeats = 0;
+
+    if (bookedEvents.rowCount !== 0) {
+        totalBookedSeats = bookedEvents.rows.reduce(
+            (acc, booking) => acc + booking.tickets_booked,
+            0,
+        );
+    }
+
     const result = await pool.query(
         `
         UPDATE events SET
-        title = COALESCE($1, title), 
-        description = COALESCE($2, description), 
-        category = COALESCE($3, category), 
-        date = COALESCE($4, date), 
-        location = COALESCE($5, location), 
-        total_seats = COALESCE($6, total_seats), 
+        title = COALESCE($1, title),
+        description = COALESCE($2, description),
+        category = COALESCE($3, category),
+        date = COALESCE($4, date),
+        location = COALESCE($5, location),
+        total_seats = COALESCE($6, total_seats),
+        available_seats = GREATEST(COALESCE($6, total_seats) - $9, 0),
         price = COALESCE($7, price),
         updated_at = NOW()
         WHERE id=$8 RETURNING *
@@ -115,10 +146,40 @@ const updateEventInDB = async (payload: IEvent, id: number) => {
             total_seats ?? null,
             price ?? null,
             id,
+            totalBookedSeats,
         ],
     );
 
     return result;
+};
+
+const deleteEventFromDB = async (id: number, userId: number) => {
+    const selectedEvent = await pool.query(
+        `SELECT * FROM bookings WHERE event_id=$1 AND status='confirmed'`,
+        [id],
+    );
+
+    if (selectedEvent.rowCount !== 0) {
+        throw new Error("Cannot delete event with confirmed bookings");
+    }
+
+    const eventInfo = await pool.query(`SELECT * FROM events WHERE id=$1`, [
+        id,
+    ]);
+
+    if (eventInfo.rowCount === 0) {
+        throw new Error("Event not found");
+    }
+
+    if (userId !== eventInfo.rows[0].organizer_id) {
+        throw new Error("You are not authorized to delete it");
+    }
+
+    const targetEvent = await pool.query(
+        `DELETE FROM events WHERE id=$1 AND organizer_id=$2`,
+        [id, userId],
+    );
+    return targetEvent;
 };
 
 export const eventService = {
@@ -126,4 +187,5 @@ export const eventService = {
     getAllEventsFromDB,
     getSingleEventFromBD,
     updateEventInDB,
+    deleteEventFromDB,
 };
