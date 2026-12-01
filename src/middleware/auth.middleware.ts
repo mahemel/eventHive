@@ -2,8 +2,8 @@ import type { NextFunction, Request, Response } from "express";
 import jwt, { type JwtPayload } from "jsonwebtoken";
 import type { TRole } from "../types";
 import sendResponse from "../utils/sendResponse";
-import config from "../config";
-import { pool } from "../db";
+import config from "../config/env";
+import { pool } from "../config/db";
 
 const auth = (...roles: TRole[]) => {
     return async (req: Request, res: Response, next: NextFunction) => {

@@ -1,9 +1,9 @@
 import jwt from "jsonwebtoken";
-import { pool } from "../../db";
+import { pool } from "../../config/db";
 
 import type { IUser } from "./user.interface";
 import bcrypt from "bcrypt";
-import config from "../../config";
+import config from "../../config/env";
 
 const registerUserIntoDB = async (payload: IUser) => {
     const { name, email, password, role } = payload;

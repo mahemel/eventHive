@@ -4,9 +4,10 @@ import express, {
     type Response,
 } from "express";
 import sendResponse from "./utils/sendResponse";
-import { userRouter } from "./modules/users/user.route";
 import cookieParser from "cookie-parser";
-import { eventRouter } from "./modules/events/event.router";
+import { userRouter } from "./modules/auth/user.route";
+import { eventRouter } from "./modules/event/event.router";
+import { bookingRouter } from "./modules/booking/booking.router";
 
 const app: Application = express();
 
@@ -23,5 +24,6 @@ app.get("/", (req: Request, res: Response) => {
 
 app.use("/api/v1/auth", userRouter);
 app.use("/api/v1/events", eventRouter);
+app.use("/api/v1/bookings", bookingRouter);
 
 export default app;

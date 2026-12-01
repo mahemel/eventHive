@@ -1,0 +1,63 @@
+import { pool } from "../../config/db";
+import type { IBooking } from "./booking.interface";
+
+const bookEventInDB = async (payload: IBooking, userId: number) => {
+    const { event_id, tickets_booked } = payload;
+    if (!event_id || !tickets_booked) {
+        throw new Error("Please enter correct input");
+    }
+
+    const eventInfo = await pool.query(
+        `
+        SELECT * FROM events WHERE id=$1`,
+        [event_id],
+    );
+    if (eventInfo.rowCount === 0) {
+        throw new Error("Event now found");
+    }
+
+    if (tickets_booked < 1) {
+        throw new Error("Invalid ticket amount");
+    }
+
+    const eventDetail = eventInfo.rows[0];
+    const { organizer_id, date, available_seats, price } = eventDetail;
+
+    if (userId === Number(organizer_id)) {
+        throw new Error("Organizers cannot book their own events");
+    }
+
+    if (new Date(date) < new Date()) {
+        throw new Error("The event has already started");
+    }
+
+    if (tickets_booked > available_seats) {
+        throw new Error("Insufficient seats");
+    }
+
+    const total_price = tickets_booked * price;
+
+    const seatResult = await pool.query(
+        `
+        UPDATE events SET
+        available_seats=available_seats - $1,
+        updated_at= NOW() 
+        WHERE id=$2`,
+        [tickets_booked, event_id],
+    );
+
+    const bookingResult = await pool.query(
+        `
+        INSERT INTO bookings
+        (event_id, attendee_id,tickets_booked,total_price,status)
+        
+        VALUES ($1, $2, $3, $4, 'confirmed') RETURNING *`,
+        [event_id, userId, tickets_booked, total_price],
+    );
+
+    return bookingResult;
+};
+
+export const bookingService = {
+    bookEventInDB,
+};

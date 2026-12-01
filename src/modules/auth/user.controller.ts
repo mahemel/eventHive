@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import sendResponse from "../../utils/sendResponse";
 import { userService } from "./user.service";
-import config from "../../config";
+import config from "../../config/env";
 
 export const USER_ROLE = ["attendee", "organizer"] as const;
 const registerUser = async (req: Request, res: Response) => {
