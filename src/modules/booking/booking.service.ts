@@ -91,7 +91,43 @@ const getBookedEventsFromDB = async (userId: number) => {
     return data;
 };
 
+const cancelBookingInDB = async (bookingId: number, userId: number) => {
+    const bookingResult = await pool.query(
+        `
+        SELECT * FROM bookings WHERE id=$1`,
+        [bookingId],
+    );
+    if (bookingResult.rowCount === 0) {
+        throw new Error("Booking not found");
+    }
+    if (bookingResult.rows[0].attendee_id !== userId) {
+        throw new Error("You are not authorized to cancel this booking");
+    }
+
+    const bookingDetail = bookingResult.rows[0];
+    const { event_id, tickets_booked, status } = bookingDetail;
+
+    if (status === "cancelled") {
+        throw new Error("Booking is already cancelled");
+    }
+
+    const eventResult = await pool.query(
+        `
+        UPDATE bookings SET status='cancelled', updated_at=NOW() WHERE id=$1 RETURNING *`,
+        [bookingId],
+    );
+
+    const seatResult = await pool.query(
+        `
+        UPDATE events SET available_seats=available_seats + $1, updated_at=NOW() WHERE id=$2`,
+        [tickets_booked, event_id],
+    );
+
+    return eventResult;
+};
+
 export const bookingService = {
     bookEventInDB,
     getBookedEventsFromDB,
+    cancelBookingInDB,
 };
