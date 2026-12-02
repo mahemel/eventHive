@@ -58,6 +58,40 @@ const bookEventInDB = async (payload: IBooking, userId: number) => {
     return bookingResult;
 };
 
+const getBookedEventsFromDB = async (userId: number) => {
+    const result = await pool.query(
+        `
+        SELECT b.id, b.tickets_booked, b.total_price, b.status, b.created_at, e.id as event_id, e.title, e.description,e.date, e.location FROM bookings b
+        JOIN events e ON b.event_id = e.id
+        WHERE b.attendee_id=$1 ORDER BY b.created_at ASC`,
+        [userId],
+    );
+
+    if (result.rowCount === 0) {
+        throw new Error("No bookings found for this user");
+    }
+
+    const data = result.rows.map((row) => {
+        return {
+            id: row.id,
+            event: {
+                id: row.event_id,
+                title: row.title,
+                description: row.description,
+                date: row.date,
+                location: row.location,
+            },
+            tickets_booked: row.tickets_booked,
+            total_price: row.total_price,
+            status: row.status,
+            created_at: row.created_at,
+        };
+    });
+
+    return data;
+};
+
 export const bookingService = {
     bookEventInDB,
+    getBookedEventsFromDB,
 };
