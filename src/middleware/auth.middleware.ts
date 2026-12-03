@@ -7,7 +7,12 @@ import { pool } from "../config/db";
 
 const auth = (...roles: TRole[]) => {
     return async (req: Request, res: Response, next: NextFunction) => {
-        const token = req.headers.authorization;
+        const authorization = req.headers.authorization;
+
+        const token = authorization?.startsWith("Bearer ")
+            ? authorization.slice(7).trim()
+            : authorization?.trim();
+
         if (!token) {
             return sendResponse(res, {
                 statusCode: 401,
@@ -66,12 +71,8 @@ const auth = (...roles: TRole[]) => {
                 role: user.rows[0].role,
             };
             next();
-        } catch (error) {
-            return sendResponse(res, {
-                statusCode: 500,
-                success: false,
-                message: "Internal server error!",
-            });
+        } catch (error: any) {
+            return next(error);
         }
     };
 };
