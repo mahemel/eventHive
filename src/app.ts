@@ -9,11 +9,13 @@ import { userRouter } from "./modules/auth/user.route";
 import { eventRouter } from "./modules/event/event.router";
 import { bookingRouter } from "./modules/booking/booking.router";
 import globalErrorHandler from "./middleware/error.middleware";
+import cors from "cors";
 
 const app: Application = express();
 
 app.use(express.json());
 app.use(cookieParser());
+app.use(cors({ origin: "http://localhost:5100" }));
 
 app.get("/", (req: Request, res: Response) => {
     return sendResponse(res, {
