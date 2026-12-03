@@ -7,6 +7,8 @@
         "module": "esnext",
         "target": "esnext",
         "moduleResolution": "bundler",
+
+        "lib": ["esnext"],
         "types": ["node"],
 
         // Other Outputs
@@ -20,7 +22,7 @@
 
         // Recommended Options
         "strict": true,
-        "verbatimModuleSyntax": true,
+        // "verbatimModuleSyntax": true,
         "isolatedModules": true,
         "noUncheckedSideEffectImports": true,
         "moduleDetection": "force",

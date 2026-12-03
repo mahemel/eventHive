@@ -4,10 +4,14 @@ import { initDB } from "./config/db";
 
 const port = config.port;
 const main = () => {
-    initDB();
-    app.listen(port, () => {
-        console.log(`The EventHive server is running on the port: ${port}`);
-    });
+    try {
+        initDB();
+        app.listen(port, () => {
+            console.log(`The EventHive server is running on the port: ${port}`);
+        });
+    } catch (error) {
+        console.error("Failed to connect server", error);
+    }
 };
 
 main();

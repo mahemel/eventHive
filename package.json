@@ -1,11 +1,13 @@
 {
     "name": "eventhive",
     "version": "1.0.0",
-    "description": "",
+    "description": "Server build with Express.js",
     "type": "module",
-    "main": "index.js",
+    "main": "src/server.ts",
     "scripts": {
-        "dev": "tsx watch ./src/server.ts",
+        "start": "node dist/server.js",
+        "dev": "tsx watch src/server.ts",
+        "build": "tsup",
         "test": "echo \"Error: no test specified\" && exit 1"
     },
     "dependencies": {
@@ -19,6 +21,7 @@
         "express": "^5.3.0",
         "jsonwebtoken": "^9.0.3",
         "pg": "^8.23.1",
+        "tsup": "^8.5.1",
         "tsx": "^4.23.15"
     },
     "devDependencies": {
