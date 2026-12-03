@@ -1,10 +1,26 @@
 import { pool } from "../../config/db";
+import AppError from "../../utils/AppError";
 import type { IBooking } from "./booking.interface";
 
 const bookEventInDB = async (payload: IBooking, userId: number) => {
     const { event_id, tickets_booked } = payload;
-    if (!event_id || !tickets_booked) {
-        throw new Error("Please enter correct input");
+
+    const errors = [];
+    if (typeof event_id !== "number") {
+        errors.push({
+            field: "event_id",
+            message: "Event id is required",
+        });
+    }
+
+    if (typeof tickets_booked !== "number") {
+        errors.push({
+            field: "tickets_booked",
+            message: "Number of ticket is required",
+        });
+    }
+    if (errors.length > 0) {
+        throw new AppError(400, "Validation Error", errors);
     }
 
     const eventInfo = await pool.query(
@@ -13,26 +29,26 @@ const bookEventInDB = async (payload: IBooking, userId: number) => {
         [event_id],
     );
     if (eventInfo.rowCount === 0) {
-        throw new Error("Event now found");
+        throw new AppError(404, "Event not found");
     }
 
     if (tickets_booked < 1) {
-        throw new Error("Invalid ticket amount");
+        throw new AppError(400, "Invalid ticket amount");
     }
 
     const eventDetail = eventInfo.rows[0];
     const { organizer_id, date, available_seats, price } = eventDetail;
 
     if (userId === Number(organizer_id)) {
-        throw new Error("Organizers cannot book their own events");
+        throw new AppError(403, "Organizers cannot book their own events");
     }
 
     if (new Date(date) < new Date()) {
-        throw new Error("The event has already started");
+        throw new AppError(400, "The event has already started");
     }
 
     if (tickets_booked > available_seats) {
-        throw new Error("Insufficient seats");
+        throw new AppError(400, "Insufficient seats");
     }
 
     const total_price = tickets_booked * price;
@@ -68,7 +84,7 @@ const getBookedEventsFromDB = async (userId: number) => {
     );
 
     if (result.rowCount === 0) {
-        throw new Error("No bookings found for this user");
+        throw new AppError(404, "No bookings found for this user");
     }
 
     const data = result.rows.map((row) => {
@@ -98,17 +114,20 @@ const cancelBookingInDB = async (bookingId: number, userId: number) => {
         [bookingId],
     );
     if (bookingResult.rowCount === 0) {
-        throw new Error("Booking not found");
+        throw new AppError(404, "Booking not found");
     }
     if (bookingResult.rows[0].attendee_id !== userId) {
-        throw new Error("You are not authorized to cancel this booking");
+        throw new AppError(
+            403,
+            "You are not authorized to cancel this booking",
+        );
     }
 
     const bookingDetail = bookingResult.rows[0];
     const { event_id, tickets_booked, status } = bookingDetail;
 
     if (status === "cancelled") {
-        throw new Error("Booking is already cancelled");
+        throw new AppError(409, "Booking is already cancelled");
     }
 
     const eventResult = await pool.query(

@@ -4,6 +4,7 @@ import { pool } from "../../config/db";
 import type { IUser } from "./user.interface";
 import bcrypt from "bcrypt";
 import config from "../../config/env";
+import AppError from "../../utils/AppError";
 
 const registerUserIntoDB = async (payload: IUser) => {
     const { name, email, password, role } = payload;
@@ -33,14 +34,24 @@ const loginUserIntoApp = async (payload: {
     );
 
     if (result.rowCount === 0) {
-        throw new Error("Invalid email or password.");
+        throw new AppError(400, "Validation Error", [
+            {
+                field: "email",
+                message: "No account found with this email address",
+            },
+        ]);
     }
 
     const userData = result.rows[0];
 
     const matchPassword = await bcrypt.compare(password, userData.password);
     if (!matchPassword) {
-        throw new Error("Invalid email or password.");
+        throw new AppError(400, "Validation Error", [
+            {
+                field: "password",
+                message: "Password doesn't match",
+            },
+        ]);
     }
 
     const user = {

@@ -1,8 +1,8 @@
-import type { Request, Response } from "express";
+import type { NextFunction, Request, Response } from "express";
 import sendResponse from "../../utils/sendResponse";
 import { bookingService } from "./booking.service";
 
-const bookEvent = async (req: Request, res: Response) => {
+const bookEvent = async (req: Request, res: Response, next: NextFunction) => {
     try {
         const user = req.user?.id;
         const userId = Number(user);
@@ -16,16 +16,15 @@ const bookEvent = async (req: Request, res: Response) => {
             data: result.rows[0],
         });
     } catch (error: any) {
-        return sendResponse(res, {
-            statusCode: 500,
-            success: false,
-            message: error.message,
-            error: error,
-        });
+        return next(error);
     }
 };
 
-const getBookedEvents = async (req: Request, res: Response) => {
+const getBookedEvents = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) => {
     try {
         const user = req.user?.id;
 
@@ -38,16 +37,15 @@ const getBookedEvents = async (req: Request, res: Response) => {
             data: result,
         });
     } catch (error: any) {
-        return sendResponse(res, {
-            statusCode: 500,
-            success: false,
-            message: error.message,
-            error: error,
-        });
+        return next(error);
     }
 };
 
-const cancelBooking = async (req: Request, res: Response) => {
+const cancelBooking = async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+) => {
     try {
         const userId = req.user?.id;
         const bookingId = req.params.id;
@@ -62,12 +60,7 @@ const cancelBooking = async (req: Request, res: Response) => {
             data: result.rows[0],
         });
     } catch (error: any) {
-        return sendResponse(res, {
-            statusCode: 500,
-            success: false,
-            message: error.message,
-            error: error,
-        });
+        return next(error);
     }
 };
 
